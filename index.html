@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Snake Master - 10 Levels Campaign Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    body {
+      background-color: #080c14;
+      font-family: 'Share Tech Mono', monospace;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+    .pixel-font {
+      font-family: 'Press Start 2P', monospace;
+    }
+    .arcade-btn {
+      background: linear-gradient(180deg, #334155 0%, #1e293b 50%, #0f172a 100%);
+      box-shadow: inset 0 2px 3px rgba(255,255,255,0.25), 0 5px 0 #020617, 0 8px 12px rgba(0,0,0,0.6);
+      transition: all 0.06s ease;
+    }
+    .arcade-btn:active {
+      transform: translateY(4px);
+      box-shadow: inset 0 1px 2px rgba(255,255,255,0.15), 0 1px 0 #020617, 0 3px 6px rgba(0,0,0,0.7);
+    }
+    .center-action-btn {
+      background: radial-gradient(circle, #38bdf8 0%, #0284c7 60%, #0369a1 100%);
+      box-shadow: inset 0 2px 4px rgba(255,255,255,0.4), 0 4px 0 #082f49, 0 6px 10px rgba(0,0,0,0.5);
+    }
+    .center-action-btn:active {
+      transform: translateY(3px);
+      box-shadow: inset 0 1px 2px rgba(255,255,255,0.2), 0 1px 0 #082f49;
+    }
+    .crt-screen-overlay {
+      position: relative;
+    }
+    .crt-screen-overlay::after {
+      content: " ";
+      position: absolute;
+      top: 0; left: 0; bottom: 0; right: 0;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.12) 50%);
+      background-size: 100% 4px;
+      z-index: 5;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-0 sm:p-2">
+
+  <!-- PHONE CONTAINER: 4 Units (2 units Screen + 2 units Keypad) -->
+  <div class="relative w-full max-w-[430px] h-[100dvh] max-h-[880px] bg-slate-950 text-white flex flex-col justify-between border-0 sm:border-4 border-slate-800 sm:rounded-[36px] shadow-2xl overflow-hidden">
+    
+    <!-- TOP 2 UNITS (TOP 50%): GAME DISPLAY ARENA -->
+    <div class="h-1/2 w-full p-2 flex flex-col justify-between bg-slate-950 border-b-4 border-slate-800 relative">
+      
+      <!-- Top Title Bar -->
+      <div class="flex items-center justify-between px-2 pt-0.5 pb-1">
+        <div class="text-[11px] tracking-wider font-black text-amber-400 pixel-font flex items-center gap-1.5">
+          <span class="inline-block w-2.5 h-2.5 bg-amber-400 rounded-sm animate-pulse"></span>
+          SNAKE MASTER
+        </div>
+        <div class="w-12 h-1 bg-slate-700 rounded-full"></div>
+        <div class="text-[11px] font-bold text-gray-300 flex items-center gap-2">
+          <span id="speed-indicator" class="text-emerald-400 font-mono">1.0x</span>
+          <span id="sound-indicator">🔊</span>
+        </div>
+      </div>
+
+      <!-- Retro LCD Frame -->
+      <div class="relative flex-1 w-full bg-slate-900 rounded-xl p-1.5 shadow-inner border-2 border-slate-700 flex flex-col overflow-hidden crt-screen-overlay">
+        
+        <!-- Header HUD -->
+        <div class="flex justify-between items-center px-2 py-0.5 text-xs font-bold text-white uppercase rounded-t tracking-wider bg-black/60 z-10">
+          <div class="flex items-center gap-1">
+            <span class="text-amber-400">LVL:</span>
+            <span id="level-display" class="font-extrabold text-amber-300">1</span>
+            <span id="level-name" class="text-[10px] text-gray-300 ml-1">Box</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <div><span class="text-emerald-400">SCORE:</span> <span id="score-display">0</span></div>
+            <div class="text-[10px] text-gray-400 hidden sm:block">BEST:<span id="hi-display">0</span></div>
+          </div>
+        </div>
+
+        <!-- Progress to Next Level Bar -->
+        <div class="w-full bg-gray-950 h-1.5 z-10 border-b border-gray-800 flex">
+          <div id="level-progress-bar" class="h-full bg-gradient-to-r from-amber-500 via-emerald-400 to-cyan-400 transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <!-- Canvas Container -->
+        <div class="relative flex-1 w-full h-full flex items-center justify-center overflow-hidden">
+          <canvas id="gameCanvas" class="block w-full h-full rounded shadow-md"></canvas>
+
+          <!-- Overlay: Level Clear / Game Over / Master Screen -->
+          <div id="overlay-screen" class="absolute inset-0 bg-black/90 flex flex-col items-center justify-center p-3 text-center z-20 hidden">
+            <div id="overlay-icon" class="text-4xl mb-1">🎮</div>
+            <h2 id="overlay-title" class="pixel-font text-base sm:text-lg font-bold text-amber-400 mb-1 leading-tight tracking-wider">GAME OVER</h2>
+            <div id="overlay-desc" class="text-xs sm:text-sm text-gray-200 mb-3 max-w-[280px]">Press Continue to start</div>
+            <div class="flex gap-2">
+              <button id="overlay-action-btn" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg text-xs sm:text-sm shadow-md active:scale-95 transition">
+                CONTINUE
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Target reminder mini bar -->
+        <div class="flex justify-between items-center px-2 py-0.5 text-[10px] bg-black/60 text-gray-300 z-10 border-t border-gray-800">
+          <span id="target-counter">TARGET: 0/6 FOOD</span>
+          <span class="text-emerald-400" id="bonus-status">BONUS: READY</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM 2 UNITS (BOTTOM 50%): TACTILE CONTROLS & ERGONOMIC PAD -->
+    <div class="h-1/2 w-full p-2.5 flex flex-col justify-between bg-gradient-to-b from-slate-900 to-slate-950 relative">
+      
+      <!-- Top Action Controls with Speed below Pause and Cheat below Audio -->
+      <div class="grid grid-cols-3 gap-2 px-1 py-0.5 items-start">
+        <!-- Left Column: Pause & Speed -->
+        <div class="flex flex-col gap-1.5 items-start">
+          <button id="btn-pause" class="w-full px-2.5 py-1 text-xs font-bold bg-slate-800 border border-slate-700 rounded-lg shadow active:scale-95 text-gray-200">
+            ⏸ PAUSE
+          </button>
+          <!-- SPEED BUTTON directly below PAUSE -->
+          <button id="btn-speed-modal" class="w-full flex items-center justify-center gap-1 px-2 py-1 text-[11px] font-bold text-cyan-300 bg-cyan-950/70 hover:bg-cyan-900 border border-cyan-600/70 rounded-lg shadow active:scale-95 transition">
+            <span>⚡</span>
+            <span>SPEED: <b id="btn-speed-val">1.0x</b></span>
+          </button>
+        </div>
+
+        <!-- Center Column: Restart -->
+        <div class="flex justify-center">
+          <button id="btn-restart" class="w-full px-2.5 py-1 text-xs font-bold bg-slate-800 border border-slate-700 rounded-lg shadow active:scale-95 text-amber-300">
+            🔄 RESTART
+          </button>
+        </div>
+
+        <!-- Right Column: Audio & Cheat -->
+        <div class="flex flex-col gap-1.5 items-end">
+          <button id="btn-sound-toggle" class="w-full px-2.5 py-1 text-xs font-bold bg-slate-800 border border-slate-700 rounded-lg shadow active:scale-95 text-cyan-300">
+            🔊 AUDIO
+          </button>
+          <!-- CHEAT BUTTON directly below AUDIO -->
+          <button id="btn-cheat" title="Level Select" class="w-full flex items-center justify-center gap-1 px-2 py-1 text-[11px] font-bold text-amber-400 bg-amber-950/70 hover:bg-amber-900 border border-amber-600/70 rounded-lg shadow active:scale-95 transition">
+            <span>👑</span>
+            <span>CHEAT</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Thumb Directional Pad -->
+      <div class="flex-1 flex items-center justify-center my-0.5">
+        <div class="relative w-[215px] h-[215px] grid grid-cols-3 grid-rows-3 gap-2">
+          
+          <div></div>
+
+          <!-- UP BUTTON -->
+          <button id="btn-up" class="arcade-btn flex flex-col items-center justify-center rounded-2xl text-cyan-300 active:text-white" aria-label="Up">
+            <svg class="w-8 h-8 filter drop-shadow" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/>
+            </svg>
+          </button>
+
+          <div></div>
+
+          <!-- LEFT BUTTON -->
+          <button id="btn-left" class="arcade-btn flex flex-col items-center justify-center rounded-2xl text-cyan-300 active:text-white" aria-label="Left">
+            <svg class="w-8 h-8 filter drop-shadow" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+            </svg>
+          </button>
+
+          <!-- CENTER / ACTION BUTTON -->
+          <button id="btn-center" class="center-action-btn flex flex-col items-center justify-center rounded-full text-white font-bold shadow-lg active:scale-90 transition" aria-label="Action">
+            <span class="text-xs font-black tracking-wider">OK</span>
+          </button>
+
+          <!-- RIGHT BUTTON -->
+          <button id="btn-right" class="arcade-btn flex flex-col items-center justify-center rounded-2xl text-cyan-300 active:text-white" aria-label="Right">
+            <svg class="w-8 h-8 filter drop-shadow" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+            </svg>
+          </button>
+
+          <div></div>
+
+          <!-- DOWN BUTTON -->
+          <button id="btn-down" class="arcade-btn flex flex-col items-center justify-center rounded-2xl text-cyan-300 active:text-white" aria-label="Down">
+            <svg class="w-8 h-8 filter drop-shadow" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+            </svg>
+          </button>
+
+          <div></div>
+        </div>
+      </div>
+
+      <!-- Bottom Hint Bar -->
+      <div class="flex justify-center items-center pb-1">
+        <span class="text-[10px] text-gray-500">Use D-Pad, WASD, or Swipe</span>
+      </div>
+
+    </div>
+
+    <!-- SPEED SELECTION MODAL -->
+    <div id="speed-modal" class="absolute inset-0 bg-black/90 flex flex-col items-center justify-center p-4 z-40 hidden">
+      <div class="w-full max-w-xs bg-slate-900 border-2 border-cyan-500 rounded-2xl p-4 shadow-2xl">
+        <div class="flex justify-between items-center mb-3 border-b border-gray-700 pb-2">
+          <div class="pixel-font text-xs text-cyan-400 font-bold flex items-center gap-1.5">
+            <span>⚡</span> SPEED SETTINGS
+          </div>
+          <button id="btn-close-speed" class="text-gray-400 hover:text-white font-black text-sm px-2 py-0.5">✕</button>
+        </div>
+
+        <p class="text-xs text-gray-300 mb-3 text-center">Select Snake Speed (0.1x to 2.0x):</p>
+        
+        <div class="mb-4">
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span class="text-emerald-400">Slow</span>
+            <span id="slider-speed-val" class="text-cyan-300 text-sm font-black">1.0x</span>
+            <span class="text-rose-400">Fast</span>
+          </div>
+          <input id="speed-slider" type="range" min="0.1" max="2.0" step="0.1" value="1.0" class="w-full accent-cyan-400 cursor-pointer">
+        </div>
+
+        <div class="grid grid-cols-4 gap-1.5 mb-4">
+          <button onclick="setSpeed(0.4)" class="py-1 text-center bg-slate-800 hover:bg-cyan-600 rounded text-xs font-bold">0.4x</button>
+          <button onclick="setSpeed(0.8)" class="py-1 text-center bg-slate-800 hover:bg-cyan-600 rounded text-xs font-bold">0.8x</button>
+          <button onclick="setSpeed(1.0)" class="py-1 text-center bg-slate-800 hover:bg-cyan-600 rounded text-xs font-bold text-cyan-300">1.0x</button>
+          <button onclick="setSpeed(1.5)" class="py-1 text-center bg-slate-800 hover:bg-cyan-600 rounded text-xs font-bold">1.5x</button>
+        </div>
+
+        <button id="btn-confirm-speed" class="w-full py-2 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold rounded-lg text-xs shadow active:scale-95 transition">
+          APPLY & RESUME
+        </button>
+      </div>
+    </div>
+
+    <!-- LEVEL SELECT MODAL (CHEAT) -->
+    <div id="cheat-modal" class="absolute inset-0 bg-black/90 flex flex-col items-center justify-center p-4 z-40 hidden">
+      <div class="w-full max-w-xs bg-slate-900 border-2 border-amber-500 rounded-2xl p-4 shadow-2xl">
+        <div class="flex justify-between items-center mb-3 border-b border-gray-700 pb-2">
+          <div class="pixel-font text-xs text-amber-400 font-bold flex items-center gap-1.5">
+            <span>👑</span> LEVEL SELECT CHEAT
+          </div>
+          <button id="btn-close-cheat" class="text-gray-400 hover:text-white font-black text-sm px-2 py-0.5">✕</button>
+        </div>
+        <p class="text-xs text-gray-300 mb-3 text-center">Select any level to jump immediately:</p>
+        
+        <div class="grid grid-cols-2 gap-2 max-h-[300px] overflow-y-auto pr-1">
+          <button onclick="selectLevel(1)" class="p-2 text-left bg-slate-800 hover:bg-amber-600 rounded-lg border border-slate-700 text-xs font-semibold">1. Box</button>
+          <button onclick="selectLevel(2)" class="p-2 text-left bg-slate-800 hover:bg-amber-600 rounded-lg border border-slate-700 text-xs font-semibold">2. Tunnel</button>
+          <button onclick="selectLevel(3)" class="p-2 text-left bg-slate-800 hover:bg-amber-600 rounded-lg border border-slate-700 text-xs font-semibold">3. Mill</button>
+          <button onclick="selectLevel(4)" class="p-2 text-left bg-slate-800 hover:bg-amber-600 rounded-lg border border-slate-700 text-xs font-semibold">4. Rails</button>
+          <button onclick="selectLevel(5)" class="p-2 text-left bg-slate-800 hover:bg-amber-600 rounded-lg border border-slate-700 text-xs font-semibold">5. Apartment</button>
+          <button onclick="selectLevel(6)" class="p-2 text-left bg-slate-800 hover:bg-amber-600 rounded-lg border border-slate-700 text-xs font-semibold">6. Labyrinth</button>
+          <button onclick="selectLevel(7)" class="p-2 text-left bg-slate-800 hover:bg-amber-600 rounded-lg border border-slate-700 text-xs font-semibold">7. Spiral</button>
+          <button onclick="selectLevel(8)" class="p-2 text-left bg-slate-800 hover:bg-amber-600 rounded-lg border border-slate-700 text-xs font-semibold">8. Fortress</button>
+          <button onclick="selectLevel(9)" class="p-2 text-left bg-slate-800 hover:bg-amber-600 rounded-lg border border-slate-700 text-xs font-semibold">9. Matrix</button>
+          <button onclick="selectLevel(10)" class="p-2 text-left bg-slate-800 hover:bg-amber-600 rounded-lg border border-slate-700 text-xs font-semibold text-amber-300">10. Citadel (Boss)</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- JAVASCRIPT GAME LOGIC -->
+  <script>
+    /* =======================================================================
+       1. RETRO WEB AUDIO API SOUND SYSTEM
+       ======================================================================= */
+    class RetroAudio {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) {
+            this.ctx = new AudioContext();
+          }
+        }
+      }
+      playTone(freq, type = 'square', duration = 0.08, vol = 0.15) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + duration);
+        } catch(e) {}
+      }
+      eatSound() {
+        this.playTone(520, 'square', 0.06, 0.16);
+        setTimeout(() => this.playTone(880, 'square', 0.08, 0.16), 35);
+      }
+      bonusSound() {
+        [440, 554, 659, 880].forEach((f, i) => {
+          setTimeout(() => this.playTone(f, 'square', 0.07, 0.18), i * 45);
+        });
+      }
+      levelClearSound() {
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((f, i) => {
+          setTimeout(() => this.playTone(f, 'triangle', 0.12, 0.22), i * 80);
+        });
+      }
+      masterVictorySound() {
+        const arpeggio = [440, 554, 659, 880, 1108, 1318, 1760];
+        arpeggio.forEach((f, i) => {
+          setTimeout(() => this.playTone(f, 'square', 0.18, 0.25), i * 100);
+        });
+      }
+      gameOverSound() {
+        [300, 240, 180, 120].forEach((f, i) => {
+          setTimeout(() => this.playTone(f, 'sawtooth', 0.14, 0.22), i * 80);
+        });
+      }
+      turnSound() {
+        this.playTone(280, 'sine', 0.02, 0.04);
+      }
+    }
+    const audio = new RetroAudio();
+
+    /* =======================================================================
+       2. 10 LEVELS WITH SAFE SPAWNING & WRAP-AROUND PASSAGES
+       ======================================================================= */
+    const GRID_COLS = 20;
+    const GRID_ROWS = 15;
+
+    // Base speed for levels (in ms per tick)
+    const BASE_SPEED = 140;
+
+    const LEVELS = [
+      {
+        id: 1,
+        name: "Box",
+        bgColor: "#d5ba7b",
+        gridColor: "#caa864",
+        wallColor: "#573516",
+        snakeHead: "#1e293b",
+        snakeBody: "#334155",
+        foodColor: "#0284c7",
+        bonusColor: "#dc2626",
+        targetFood: 6,
+        // Safe spawn in center
+        spawn: { head: {x: 10, y: 7}, dir: {x: 1, y: 0} },
+        createWalls: () => {
+          const walls = [];
+          for (let x = 0; x < GRID_COLS; x++) {
+            walls.push({x, y: 0});
+            walls.push({x, y: GRID_ROWS - 1});
+          }
+          for (let y = 0; y < GRID_ROWS; y++) {
+            walls.push({x: 0, y});
+            walls.push({x: GRID_COLS - 1, y});
+          }
+          return walls;
+        }
+      },
+      {
+        id: 2,
+        name: "Tunnel",
+        bgColor: "#111827",
+        gridColor: "#1f2937",
+        wallColor: "#ef4444",
+        snakeHead: "#dc2626",
+        snakeBody: "#f87171",
+        foodColor: "#38bdf8",
+        bonusColor: "#fbbf24",
+        targetFood: 6,
+        spawn: { head: {x: 10, y: 7}, dir: {x: 1, y: 0} },
+        createWalls: () => {
+          const walls = [];
+          // Horizontal tunnel with open ends
+          for (let x = 3; x < GRID_COLS - 3; x++) {
+            walls.push({x, y: 3});
+            walls.push({x, y: 11});
+          }
+          return walls;
+        }
+      },
+      {
+        id: 3,
+        name: "Mill",
+        bgColor: "#14532d",
+        gridColor: "#166534",
+        wallColor: "#facc15",
+        snakeHead: "#eab308",
+        snakeBody: "#fde047",
+        foodColor: "#ffffff",
+        bonusColor: "#ec4899",
+        targetFood: 7,
+        // SAFE SPAWN: Far away from the center cross!
+        spawn: { head: {x: 3, y: 2}, dir: {x: 1, y: 0} },
+        createWalls: () => {
+          const walls = [];
+          // Central cross with wide passages
+          for (let y = 4; y <= 10; y++) {
+            if (y !== 7) walls.push({x: 10, y});
+          }
+          for (let x = 6; x <= 14; x++) {
+            if (x !== 10) walls.push({x, y: 7});
+          }
+          return walls;
+        }
+      },
+      {
+        id: 4,
+        name: "Rails",
+        bgColor: "#4c0519",
+        gridColor: "#881337",
+        wallColor: "#e2e8f0",
+        snakeHead: "#ffffff",
+        snakeBody: "#cbd5e1",
+        foodColor: "#38bdf8",
+        bonusColor: "#f59e0b",
+        targetFood: 7,
+        // SAFE SPAWN: Row 1 is completely empty rail track
+        spawn: { head: {x: 4, y: 1}, dir: {x: 1, y: 0} },
+        createWalls: () => {
+          const walls = [];
+          // Railway barriers leaving open lanes
+          for (let x = 3; x < GRID_COLS - 3; x++) {
+            if (x < 7 || x > 12) walls.push({x, y: 4});
+            if (x > 5 && x < 14) walls.push({x, y: 7});
+            if (x < 7 || x > 12) walls.push({x, y: 10});
+          }
+          return walls;
+        }
+      },
+      {
+        id: 5,
+        name: "Apartment",
+        bgColor: "#1e1b4b",
+        gridColor: "#312e81",
+        wallColor: "#4ade80",
+        snakeHead: "#22c55e",
+        snakeBody: "#86efac",
+        foodColor: "#fbbf24",
+        bonusColor: "#f43f5e",
+        targetFood: 8,
+        // SAFE SPAWN: Inside room 1 with plenty of turning space
+        spawn: { head: {x: 4, y: 3}, dir: {x: 1, y: 0} },
+        createWalls: () => {
+          const walls = [];
+          // 4 Rooms with generous doors
+          for (let x = 0; x < GRID_COLS; x++) {
+            if (x !== 4 && x !== 5 && x !== 14 && x !== 15) {
+              walls.push({x, y: 7});
+            }
+          }
+          for (let y = 0; y < GRID_ROWS; y++) {
+            if (y !== 2 && y !== 3 && y !== 11 && y !== 12) {
+              walls.push({x: 10, y});
+            }
+          }
+          return walls;
+        }
+      },
+      {
+        id: 6,
+        name: "Labyrinth",
+        bgColor: "#451a03",
+        gridColor: "#78350f",
+        wallColor: "#f59e0b",
+        snakeHead: "#a855f7",
+        snakeBody: "#c084fc",
+        foodColor: "#34d399",
+        bonusColor: "#38bdf8",
+        targetFood: 8,
+        spawn: { head: {x: 10, y: 7}, dir: {x: 1, y: 0} },
+        createWalls: () => {
+          const walls = [];
+          for (let x = 3; x <= 16; x++) {
+            if (x < 8 || x > 11) {
+              walls.push({x, y: 2});
+              walls.push({x, y: 12});
+            }
+          }
+          for (let y = 3; y <= 11; y++) {
+            if (y !== 6 && y !== 7 && y !== 8) {
+              walls.push({x: 3, y});
+              walls.push({x: 16, y});
+            }
+          }
+          return walls;
+        }
+      },
+      {
+        id: 7,
+        name: "Spiral",
+        bgColor: "#3b0764",
+        gridColor: "#581c87",
+        wallColor: "#06b6d4",
+        snakeHead: "#06b6d4",
+        snakeBody: "#67e8f9",
+        foodColor: "#fbbf24",
+        bonusColor: "#ec4899",
+        targetFood: 8,
+        spawn: { head: {x: 4, y: 1}, dir: {x: 1, y: 0} },
+        createWalls: () => {
+          const walls = [];
+          for (let x = 2; x <= 17; x++) walls.push({x, y: 2});
+          for (let y = 2; y <= 12; y++) walls.push({x: 17, y});
+          for (let x = 6; x <= 17; x++) walls.push({x, y: 12});
+          for (let y = 5; y <= 12; y++) walls.push({x: 6, y});
+          return walls;
+        }
+      },
+      {
+        id: 8,
+        name: "Fortress",
+        bgColor: "#431407",
+        gridColor: "#7c2d12",
+        wallColor: "#f97316",
+        snakeHead: "#e2e8f0",
+        snakeBody: "#94a3b8",
+        foodColor: "#22c55e",
+        bonusColor: "#a855f7",
+        targetFood: 9,
+        spawn: { head: {x: 10, y: 2}, dir: {x: 1, y: 0} },
+        createWalls: () => {
+          return [
+            {x: 4, y: 4}, {x: 5, y: 4}, {x: 4, y: 5},
+            {x: 15, y: 4}, {x: 14, y: 4}, {x: 15, y: 5},
+            {x: 4, y: 10}, {x: 5, y: 10}, {x: 4, y: 9},
+            {x: 15, y: 10}, {x: 14, y: 10}, {x: 15, y: 9},
+            {x: 9, y: 7}, {x: 10, y: 7}
+          ];
+        }
+      },
+      {
+        id: 9,
+        name: "Matrix",
+        bgColor: "#022c22",
+        gridColor: "#064e3b",
+        wallColor: "#10b981",
+        snakeHead: "#facc15",
+        snakeBody: "#fef08a",
+        foodColor: "#38bdf8",
+        bonusColor: "#ef4444",
+        targetFood: 9,
+        spawn: { head: {x: 2, y: 7}, dir: {x: 1, y: 0} },
+        createWalls: () => {
+          const walls = [];
+          for (let col of [5, 9, 14]) {
+            for (let y = 1; y < GRID_ROWS - 1; y++) {
+              if ((col === 9 && y > 7) || (col !== 9 && y < 7)) {
+                walls.push({x: col, y});
+              }
+            }
+          }
+          return walls;
+        }
+      },
+      {
+        id: 10,
+        name: "Citadel (Boss)",
+        bgColor: "#000000",
+        gridColor: "#18181b",
+        wallColor: "#ec4899",
+        snakeHead: "#38bdf8",
+        snakeBody: "#f43f5e",
+        foodColor: "#facc15",
+        bonusColor: "#a855f7",
+        targetFood: 10,
+        // SAFE SPAWN: In the safe center opening
+        spawn: { head: {x: 10, y: 7}, dir: {x: 1, y: 0} },
+        createWalls: () => {
+          // Perimeter wall WITH GENEROUS 3-BLOCK WIDE GAPS on each side
+          // Gaps at: Top/Bottom x: 9,10,11 | Left/Right y: 6,7,8
+          const walls = [];
+          for (let x = 0; x < GRID_COLS; x++) {
+            if (x < 8 || x > 11) {
+              walls.push({x, y: 0});
+              walls.push({x, y: GRID_ROWS - 1});
+            }
+          }
+          for (let y = 0; y < GRID_ROWS; y++) {
+            if (y < 5 || y > 9) {
+              walls.push({x: 0, y});
+              walls.push({x: GRID_COLS - 1, y});
+            }
+          }
+          // Two central pillar blocks
+          walls.push({x: 6, y: 5}, {x: 13, y: 5});
+          walls.push({x: 6, y: 9}, {x: 13, y: 9});
+          return walls;
+        }
+      }
+    ];
+
+    /* =======================================================================
+       3. STATE VARIABLES & SPEED CONTROL
+       ======================================================================= */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let speedMultiplier = parseFloat(localStorage.getItem('snake_speed_multiplier') || '1.0');
+    let currentLevelIndex = 0;
+    let score = 0;
+    let highScore = parseInt(localStorage.getItem('snake_master_hiscore') || '0', 10);
+    let levelFoodCount = 0;
+
+    let snake = [];
+    let direction = {x: 1, y: 0};
+    let nextDirection = {x: 1, y: 0};
+    let currentWalls = [];
+    let food = null;
+    let bonusFood = null;
+    let bonusTimeRemaining = 0;
+
+    let isRunning = false;
+    let isPaused = false;
+    let gameLoopTimeout = null;
+
+    // UI Cache
+    const levelDisplay = document.getElementById('level-display');
+    const levelName = document.getElementById('level-name');
+    const scoreDisplay = document.getElementById('score-display');
+    const hiDisplay = document.getElementById('hi-display');
+    const targetCounter = document.getElementById('target-counter');
+    const levelProgressBar = document.getElementById('level-progress-bar');
+    const bonusStatus = document.getElementById('bonus-status');
+    const overlayScreen = document.getElementById('overlay-screen');
+    const overlayTitle = document.getElementById('overlay-title');
+    const overlayDesc = document.getElementById('overlay-desc');
+    const overlayIcon = document.getElementById('overlay-icon');
+    const overlayActionBtn = document.getElementById('overlay-action-btn');
+    const speedIndicator = document.getElementById('speed-indicator');
+    const btnSpeedVal = document.getElementById('btn-speed-val');
+    const sliderSpeedVal = document.getElementById('slider-speed-val');
+    const speedSlider = document.getElementById('speed-slider');
+    const speedModal = document.getElementById('speed-modal');
+    const cheatModal = document.getElementById('cheat-modal');
+
+    hiDisplay.innerText = highScore;
+    updateSpeedDisplays();
+
+    /* =======================================================================
+       4. SPEED MANAGEMENT (0.1x to 2.0x)
+       ======================================================================= */
+    function setSpeed(val) {
+      speedMultiplier = Math.round(val * 10) / 10;
+      speedMultiplier = Math.max(0.1, Math.min(2.0, speedMultiplier));
+      localStorage.setItem('snake_speed_multiplier', speedMultiplier.toString());
+      updateSpeedDisplays();
+    }
+
+    function updateSpeedDisplays() {
+      const text = speedMultiplier.toFixed(1) + 'x';
+      speedIndicator.innerText = text;
+      btnSpeedVal.innerText = text;
+      sliderSpeedVal.innerText = text;
+      speedSlider.value = speedMultiplier;
+    }
+
+    speedSlider.addEventListener('input', (e) => {
+      setSpeed(parseFloat(e.target.value));
+    });
+
+    document.getElementById('btn-speed-modal').addEventListener('click', () => {
+      speedModal.classList.remove('hidden');
+    });
+    document.getElementById('btn-close-speed').addEventListener('click', () => {
+      speedModal.classList.add('hidden');
+    });
+    document.getElementById('btn-confirm-speed').addEventListener('click', () => {
+      speedModal.classList.add('hidden');
+    });
+
+    /* =======================================================================
+       5. LEVEL SETUP & GUARANTEED SAFE SPAWN
+       ======================================================================= */
+    function resizeCanvas() {
+      const container = canvas.parentElement;
+      canvas.width = container.clientWidth * window.devicePixelRatio;
+      canvas.height = container.clientHeight * window.devicePixelRatio;
+      draw();
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    function startLevel(lvlIdx, resetScore = false) {
+      if (resetScore) score = 0;
+      currentLevelIndex = Math.max(0, Math.min(lvlIdx, LEVELS.length - 1));
+      const lvl = LEVELS[currentLevelIndex];
+
+      levelFoodCount = 0;
+      currentWalls = lvl.createWalls();
+
+      // Safe, tested snake body construction based on level layout
+      const hx = lvl.spawn.head.x;
+      const hy = lvl.spawn.head.y;
+      const dx = lvl.spawn.dir.x;
+      const dy = lvl.spawn.dir.y;
+
+      direction = {x: dx, y: dy};
+      nextDirection = {x: dx, y: dy};
+
+      snake = [
+        {x: hx, y: hy},
+        {x: hx - dx, y: hy - dy},
+        {x: hx - (dx * 2), y: hy - (dy * 2)}
+      ];
+
+      spawnFood();
+      clearBonusFood();
+
+      updateUI();
+      hideOverlay();
+
+      isRunning = true;
+      isPaused = false;
+      document.getElementById('btn-pause').innerText = "⏸ PAUSE";
+
+      clearTimeout(gameLoopTimeout);
+      loop();
+    }
+
+    function updateUI() {
+      const lvl = LEVELS[currentLevelIndex];
+      levelDisplay.innerText = lvl.id;
+      levelName.innerText = lvl.name;
+      scoreDisplay.innerText = score;
+      if (score > highScore) {
+        highScore = score;
+        localStorage.setItem('snake_master_hiscore', highScore.toString());
+        hiDisplay.innerText = highScore;
+      }
+      const pct = Math.min(100, Math.round((levelFoodCount / lvl.targetFood) * 100));
+      levelProgressBar.style.width = pct + '%';
+      targetCounter.innerText = `TARGET: ${levelFoodCount}/${lvl.targetFood} FOOD`;
+    }
+
+    /* =======================================================================
+       6. FOOD & BONUS SPAWN
+       ======================================================================= */
+    function isCellBlocked(x, y) {
+      if (currentWalls.some(w => w.x === x && w.y === y)) return true;
+      if (snake.some(s => s.x === x && s.y === y)) return true;
+      if (food && food.x === x && food.y === y) return true;
+      if (bonusFood && bonusFood.x === x && bonusFood.y === y) return true;
+      return false;
+    }
+
+    function spawnFood() {
+      let attempts = 0;
+      while (attempts < 500) {
+        const x = Math.floor(Math.random() * GRID_COLS);
+        const y = Math.floor(Math.random() * GRID_ROWS);
+        if (!isCellBlocked(x, y)) {
+          food = {x, y};
+          return;
+        }
+        attempts++;
+      }
+    }
+
+    function spawnBonusFood() {
+      clearBonusFood();
+      let attempts = 0;
+      while (attempts < 500) {
+        const x = Math.floor(Math.random() * (GRID_COLS - 2)) + 1;
+        const y = Math.floor(Math.random() * (GRID_ROWS - 2)) + 1;
+        if (!isCellBlocked(x, y)) {
+          bonusFood = {x, y};
+          bonusTimeRemaining = 32;
+          bonusStatus.innerText = "BONUS: 🍎 ACTIVE!";
+          bonusStatus.className = "text-amber-400 font-bold animate-pulse";
+          audio.bonusSound();
+          return;
+        }
+        attempts++;
+      }
+    }
+
+    function clearBonusFood() {
+      bonusFood = null;
+      bonusTimeRemaining = 0;
+      bonusStatus.innerText = "BONUS: READY";
+      bonusStatus.className = "text-gray-400";
+    }
+
+    /* =======================================================================
+       7. CORE GAME LOOP (SEAMLESS WRAP-AROUND & FAIR COLLISIONS)
+       ======================================================================= */
+    function loop() {
+      if (!isRunning || isPaused) return;
+
+      direction = nextDirection;
+      let targetX = snake[0].x + direction.x;
+      let targetY = snake[0].y + direction.y;
+
+      // WRAP-AROUND LOGIC:
+      // If snake moves past edge, it teleports to opposite side cleanly UNLESS there is a solid wall at that spot!
+      if (targetX < 0) {
+        // Checking if border on left side is a solid wall
+        if (currentWalls.some(w => w.x === 0 && w.y === snake[0].y)) {
+          gameOver();
+          return;
+        }
+        targetX = GRID_COLS - 1;
+      } else if (targetX >= GRID_COLS) {
+        if (currentWalls.some(w => w.x === GRID_COLS - 1 && w.y === snake[0].y)) {
+          gameOver();
+          return;
+        }
+        targetX = 0;
+      }
+
+      if (targetY < 0) {
+        if (currentWalls.some(w => w.x === snake[0].x && w.y === 0)) {
+          gameOver();
+          return;
+        }
+        targetY = GRID_ROWS - 1;
+      } else if (targetY >= GRID_ROWS) {
+        if (currentWalls.some(w => w.x === snake[0].x && w.y === GRID_ROWS - 1)) {
+          gameOver();
+          return;
+        }
+        targetY = 0;
+      }
+
+      const head = {x: targetX, y: targetY};
+
+      // 1. Collision with solid walls
+      if (currentWalls.some(w => w.x === head.x && w.y === head.y)) {
+        gameOver();
+        return;
+      }
+
+      // 2. Collision with self (ignore tail if not growing)
+      const willGrow = (food && head.x === food.x && head.y === food.y);
+      const segmentsToCheck = willGrow ? snake : snake.slice(0, -1);
+      if (segmentsToCheck.some(seg => seg.x === head.x && seg.y === head.y)) {
+        gameOver();
+        return;
+      }
+
+      // Advance Snake
+      snake.unshift(head);
+
+      // Check Normal Food
+      const lvl = LEVELS[currentLevelIndex];
+      if (food && head.x === food.x && head.y === food.y) {
+        score += 10 * lvl.id;
+        levelFoodCount++;
+        audio.eatSound();
+        updateUI();
+
+        if (levelFoodCount % 3 === 0 && !bonusFood) {
+          spawnBonusFood();
+        }
+
+        if (levelFoodCount >= lvl.targetFood) {
+          levelCompleted();
+          return;
+        } else {
+          spawnFood();
+        }
+      } else if (bonusFood && head.x === bonusFood.x && head.y === bonusFood.y) {
+        // Bonus Apple
+        score += 50 * lvl.id;
+        audio.bonusSound();
+        clearBonusFood();
+        updateUI();
+      } else {
+        snake.pop();
+      }
+
+      // Bonus timer countdown
+      if (bonusFood) {
+        bonusTimeRemaining--;
+        if (bonusTimeRemaining <= 0) {
+          clearBonusFood();
+        }
+      }
+
+      draw();
+
+      // DYNAMIC TICK DURATION BASED ON USER'S SPEED MULTIPLIER (0.1x to 2.0x)
+      // High speedMultiplier => smaller tick interval (faster)
+      const currentInterval = Math.max(35, Math.round(BASE_SPEED / speedMultiplier));
+      gameLoopTimeout = setTimeout(loop, currentInterval);
+    }
+
+    /* =======================================================================
+       8. GRAPHICS & CANVAS RENDERING
+       ======================================================================= */
+    function draw() {
+      const cellW = canvas.width / GRID_COLS;
+      const cellH = canvas.height / GRID_ROWS;
+      const lvl = LEVELS[currentLevelIndex];
+
+      // Background
+      ctx.fillStyle = lvl.bgColor;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Grid Dots
+      ctx.fillStyle = lvl.gridColor;
+      for (let r = 0; r < GRID_ROWS; r++) {
+        for (let c = 0; c < GRID_COLS; c++) {
+          ctx.fillRect(c * cellW + cellW/2 - 1, r * cellH + cellH/2 - 1, 2, 2);
+        }
+      }
+
+      // Walls
+      ctx.fillStyle = lvl.wallColor;
+      currentWalls.forEach(w => {
+        ctx.fillRect(w.x * cellW, w.y * cellH, cellW, cellH);
+        // Bevel highlight
+        ctx.fillStyle = "rgba(255,255,255,0.25)";
+        ctx.fillRect(w.x * cellW, w.y * cellH, cellW, 3);
+        ctx.fillRect(w.x * cellW, w.y * cellH, 3, cellH);
+        ctx.fillStyle = "rgba(0,0,0,0.35)";
+        ctx.fillRect(w.x * cellW, (w.y + 1) * cellH - 3, cellW, 3);
+        ctx.fillRect((w.x + 1) * cellW - 3, w.y * cellH, 3, cellH);
+        ctx.fillStyle = lvl.wallColor;
+      });
+
+      // Food
+      if (food) {
+        ctx.fillStyle = lvl.foodColor;
+        ctx.beginPath();
+        const fx = food.x * cellW + cellW / 2;
+        const fy = food.y * cellH + cellH / 2;
+        ctx.arc(fx, fy, Math.min(cellW, cellH) * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(fx - 2, fy - 2, 4, 4);
+      }
+
+      // Bonus Food (Apple)
+      if (bonusFood) {
+        const bx = bonusFood.x * cellW;
+        const by = bonusFood.y * cellH;
+        ctx.fillStyle = lvl.bonusColor;
+        ctx.beginPath();
+        ctx.arc(bx + cellW / 2, by + cellH / 2, Math.min(cellW, cellH) * 0.48, 0, Math.PI * 2);
+        ctx.fill();
+        // Leaf
+        ctx.fillStyle = "#22c55e";
+        ctx.fillRect(bx + cellW / 2 - 1, by + 2, 3, 4);
+      }
+
+      // Snake Segments
+      snake.forEach((seg, index) => {
+        const x = seg.x * cellW;
+        const y = seg.y * cellH;
+
+        if (index === 0) {
+          // Snake Head
+          ctx.fillStyle = (lvl.id === 10) 
+            ? `hsl(${(Date.now() / 4) % 360}, 95%, 60%)` 
+            : lvl.snakeHead;
+          ctx.fillRect(x + 1, y + 1, cellW - 2, cellH - 2);
+
+          // Eyes
+          ctx.fillStyle = "#ffffff";
+          let e1x = x + 3, e1y = y + 3, e2x = x + cellW - 6, e2y = y + 3;
+          if (direction.x === 1) {
+            e1x = x + cellW - 5; e1y = y + 3;
+            e2x = x + cellW - 5; e2y = y + cellH - 6;
+          } else if (direction.x === -1) {
+            e1x = x + 3; e1y = y + 3;
+            e2x = x + 3; e2y = y + cellH - 6;
+          } else if (direction.y === 1) {
+            e1x = x + 3; e1y = y + cellH - 5;
+            e2x = x + cellW - 6; e2y = y + cellH - 5;
+          }
+          ctx.fillRect(e1x, e1y, 3, 3);
+          ctx.fillRect(e2x, e2y, 3, 3);
+        } else {
+          // Snake Body
+          ctx.fillStyle = (lvl.id === 10)
+            ? `hsl(${((Date.now() / 4) + index * 20) % 360}, 85%, 55%)`
+            : lvl.snakeBody;
+          ctx.fillRect(x + 1.5, y + 1.5, cellW - 3, cellH - 3);
+
+          // Pattern dot
+          ctx.fillStyle = "rgba(0,0,0,0.2)";
+          ctx.fillRect(x + cellW / 2 - 1, y + cellH / 2 - 1, 2, 2);
+        }
+      });
+    }
+
+    /* =======================================================================
+       9. LEVEL PROMOTIONS & CELEBRATION
+       ======================================================================= */
+    function levelCompleted() {
+      isRunning = false;
+      clearTimeout(gameLoopTimeout);
+
+      if (currentLevelIndex >= LEVELS.length - 1) {
+        // SNAKE MASTER TITLE CELEBRATION!
+        audio.masterVictorySound();
+        showOverlay(
+          "🏆 SNAKE MASTER 🏆",
+          `<div class="space-y-1"><p class="text-amber-300 font-bold text-sm">CONGRATULATIONS! You cleared all 10 levels!</p><p class="text-emerald-400 font-black">TITLE: ULTIMATE SNAKE MASTER</p><p class="text-xs text-gray-300">TOTAL SCORE: ${score}</p></div>`,
+          "👑",
+          "PLAY AGAIN",
+          () => startLevel(0, true)
+        );
+      } else {
+        audio.levelClearSound();
+        const nextLvl = LEVELS[currentLevelIndex + 1];
+        showOverlay(
+          "LEVEL CLEAR!",
+          `Next: <span class="text-amber-400 font-bold">Level ${nextLvl.id} - ${nextLvl.name}</span><br>Get ready for new walls and snake skin!`,
+          "✨",
+          "NEXT LEVEL",
+          () => startLevel(currentLevelIndex + 1, false)
+        );
+      }
+    }
+
+    function gameOver() {
+      isRunning = false;
+      clearTimeout(gameLoopTimeout);
+      audio.gameOverSound();
+      showOverlay(
+        "GAME OVER",
+        `Collision detected! Final Score: <span class="text-amber-400 font-bold">${score}</span><br><span class="text-xs text-gray-300">Adjust speed anytime using the bottom-left ⚡ button.</span>`,
+        "💀",
+        "RETRY",
+        () => startLevel(currentLevelIndex, false)
+      );
+    }
+
+    function showOverlay(title, descHtml, icon, btnText, actionFn) {
+      overlayTitle.innerHTML = title;
+      overlayDesc.innerHTML = descHtml;
+      overlayIcon.innerText = icon;
+      overlayActionBtn.innerText = btnText;
+      overlayActionBtn.onclick = () => {
+        audio.init();
+        actionFn();
+      };
+      overlayScreen.classList.remove('hidden');
+    }
+
+    function hideOverlay() {
+      overlayScreen.classList.add('hidden');
+    }
+
+    /* =======================================================================
+       10. CONTROLS & EVENT LISTENERS
+       ======================================================================= */
+    function changeDirection(dx, dy) {
+      audio.init();
+      // Block direct reverse
+      if (dx !== 0 && direction.x !== 0) return;
+      if (dy !== 0 && direction.y !== 0) return;
+      nextDirection = {x: dx, y: dy};
+      audio.turnSound();
+    }
+
+    document.getElementById('btn-up').addEventListener('click', () => changeDirection(0, -1));
+    document.getElementById('btn-down').addEventListener('click', () => changeDirection(0, 1));
+    document.getElementById('btn-left').addEventListener('click', () => changeDirection(-1, 0));
+    document.getElementById('btn-right').addEventListener('click', () => changeDirection(1, 0));
+
+    document.getElementById('btn-center').addEventListener('click', () => {
+      audio.init();
+      if (!isRunning) {
+        if (!overlayScreen.classList.contains('hidden')) {
+          overlayActionBtn.click();
+        } else {
+          startLevel(currentLevelIndex, false);
+        }
+      } else {
+        togglePause();
+      }
+    });
+
+    document.getElementById('btn-restart').addEventListener('click', () => {
+      audio.init();
+      startLevel(currentLevelIndex, false);
+    });
+
+    function togglePause() {
+      if (!isRunning) return;
+      isPaused = !isPaused;
+      document.getElementById('btn-pause').innerText = isPaused ? "▶ RESUME" : "⏸ PAUSE";
+      if (!isPaused) loop();
+    }
+    document.getElementById('btn-pause').addEventListener('click', togglePause);
+
+    document.getElementById('btn-sound-toggle').addEventListener('click', () => {
+      audio.muted = !audio.muted;
+      document.getElementById('btn-sound-toggle').innerText = audio.muted ? "🔇 AUDIO OFF" : "🔊 AUDIO ON";
+      document.getElementById('sound-indicator').innerText = audio.muted ? "🔇" : "🔊";
+    });
+
+    // Keyboard support
+    window.addEventListener('keydown', (e) => {
+      audio.init();
+      switch (e.key) {
+        case 'ArrowUp': case 'w': case 'W': case '2':
+          changeDirection(0, -1); break;
+        case 'ArrowDown': case 's': case 'S': case '8':
+          changeDirection(0, 1); break;
+        case 'ArrowLeft': case 'a': case 'A': case '4':
+          changeDirection(-1, 0); break;
+        case 'ArrowRight': case 'd': case 'D': case '6':
+          changeDirection(1, 0); break;
+        case ' ': case 'Enter': case '5':
+          document.getElementById('btn-center').click(); break;
+        case 'p': case 'P':
+          togglePause(); break;
+      }
+    });
+
+    // Touch Swipe Support
+    let touchStartX = 0, touchStartY = 0;
+    canvas.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+      touchStartY = e.changedTouches[0].screenY;
+    }, {passive: true});
+
+    canvas.addEventListener('touchend', (e) => {
+      const diffX = e.changedTouches[0].screenX - touchStartX;
+      const diffY = e.changedTouches[0].screenY - touchStartY;
+      if (Math.abs(diffX) > Math.abs(diffY)) {
+        if (diffX > 25) changeDirection(1, 0);
+        else if (diffX < -25) changeDirection(-1, 0);
+      } else {
+        if (diffY > 25) changeDirection(0, 1);
+        else if (diffY < -25) changeDirection(0, -1);
+      }
+    }, {passive: true});
+
+    /* =======================================================================
+       11. CHEAT MODAL (LEVEL SELECTION)
+       ======================================================================= */
+    document.getElementById('btn-cheat').addEventListener('click', () => {
+      cheatModal.classList.remove('hidden');
+    });
+    document.getElementById('btn-close-cheat').addEventListener('click', () => {
+      cheatModal.classList.add('hidden');
+    });
+
+    window.selectLevel = function(lvlNumber) {
+      cheatModal.classList.add('hidden');
+      audio.init();
+      startLevel(lvlNumber - 1, false);
+    };
+
+    /* =======================================================================
+       12. GAME STARTUP
+       ======================================================================= */
+    window.onload = function() {
+      resizeCanvas();
+      showOverlay(
+        "SNAKE MASTER",
+        `<div class="space-y-2"><p class="text-xs text-gray-300">Conquer all 10 campaign levels to claim the title of <b>Snake Master</b>!</p><p class="text-xs text-cyan-400 font-bold">Current Speed: ${speedMultiplier.toFixed(1)}x</p></div>`,
+        "🐍",
+        "START GAME",
+        () => {
+          startLevel(0, true);
+        }
+      );
+    };
+  </script>
+</body>
+</html>
